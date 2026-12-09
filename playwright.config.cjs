@@ -1,0 +1,1 @@
+module.exports={testDir:'./tests',timeout:30000,use:{baseURL:'http://127.0.0.1:4173',channel:'msedge',headless:true},webServer:{command:'node server.cjs',url:'http://127.0.0.1:4173',reuseExistingServer:true},reporter:'list'};

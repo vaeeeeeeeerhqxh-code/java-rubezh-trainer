@@ -1,0 +1,8 @@
+{
+  "name": "java-rubezh-trainer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Русскоязычный тренажёр Java для подготовки к рубежному контролю",
+  "scripts": { "start": "node server.cjs", "check": "node --check dist/app.js && node --check dist/practice.js && node --check dist/theory.js" },
+  "devDependencies": { "@playwright/test": "^1.58.0" }
+}
