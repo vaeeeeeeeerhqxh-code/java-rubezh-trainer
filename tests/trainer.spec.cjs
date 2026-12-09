@@ -15,7 +15,7 @@ test('connected lessons teach facts concepts and skills with traces',async({page
 test('control mode hides feedback and wrong answers can be retried',async({page})=>{
   await page.goto('/#quiz');await page.locator('#quiz-topic').selectOption('strings');await page.locator('#quiz-mode').selectOption('control');await page.getByRole('button',{name:'Начать тест'}).click();
   await page.locator('[data-answer="0"]').click();await expect(page.locator('.feedback')).toHaveCount(0);await expect(page.locator('.quiz-option.correct')).toHaveCount(0);
-  const original=await page.evaluate(()=>window.QUIZ.find(x=>x.topic==='strings'));
+  const original=await page.evaluate(()=>window.QUIZ.find(x=>x.topic==='strings'&&x.foundation));
   await page.evaluate(id=>{const s=JSON.parse(localStorage.getItem('java-rubezh-v1'));s.wrong={[id]:true};localStorage.setItem('java-rubezh-v1',JSON.stringify(s))},original.id);
   await page.reload();await page.locator('#quiz-mode').selectOption('mistakes');await page.getByRole('button',{name:'Начать тест'}).click();
   await expect(page.getByText('Вопрос 1 из 1',{exact:true})).toBeVisible();
@@ -32,9 +32,9 @@ test('exceptions topic has practice, theory and quiz questions',async({page})=>{
   await page.goto('/#tasks/topic/exceptions');await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.PRACTICE.filter(x=>x.topic==='exceptions').length));
   await page.locator('.task-card a.btn').first().click();await expect(page.locator('details[open]')).toHaveCount(0);
   await page.locator('summary').first().click();await expect(page.locator('details[open]')).toHaveCount(1);
-  await page.goto('/#theory/topic/exceptions');await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.THEORY.filter(x=>x.topic==='exceptions').length));
+  await page.goto('/#theory/topic/exceptions');await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.THEORY.filter(x=>x.topic==='exceptions'&&x.foundation).length));
   await page.goto('/#quiz');await page.locator('#quiz-topic').selectOption('exceptions');await page.getByRole('button',{name:'Начать тест'}).click();
-  const amount=await page.evaluate(()=>Math.min(10,window.QUIZ.filter(x=>x.topic==='exceptions').length));await expect(page.getByText('Вопрос 1 из '+amount,{exact:true})).toBeVisible();
+  const amount=await page.evaluate(()=>Math.min(10,window.QUIZ.filter(x=>x.topic==='exceptions'&&x.foundation).length));await expect(page.getByText('Вопрос 1 из '+amount,{exact:true})).toBeVisible();
   for(let i=0;i<amount;i++){await page.locator('[data-answer="0"]').click();await page.locator('[data-action="next-question"]').click()}
   await expect(page.locator('.review-item')).toHaveCount(amount);
 });
@@ -55,8 +55,8 @@ test('filter tasks and theory, quiz feedback and complete result',async({page})=
   await page.goto('/#tasks');await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.PRACTICE.length));
   await page.getByRole('button',{name:'Файлы',exact:true}).click();await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.PRACTICE.filter(x=>x.topic==='files').length));
   await page.locator('#search').fill('не бывает такого задания');await expect(page.locator('.empty')).toBeVisible();
-  await page.goto('/#theory');await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.THEORY.length));
-  await page.getByRole('button',{name:'Нейросети',exact:true}).click();await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.THEORY.filter(x=>x.topic==='neural').length));
+  await page.goto('/#theory');await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.THEORY.filter(x=>x.foundation).length));
+  await page.getByRole('button',{name:'Нейросети',exact:true}).click();await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.THEORY.filter(x=>x.topic==='neural'&&x.foundation).length));
   await page.locator('.task-card a.btn').first().click();await expect(page.locator('details[open]')).toHaveCount(0);
   await page.getByText('Показать объяснение',{exact:true}).click();await expect(page.locator('details[open]')).toHaveCount(1);
   await page.goto('/#quiz');await page.getByRole('button',{name:'Начать тест'}).click();
