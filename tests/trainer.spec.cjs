@@ -1,4 +1,6 @@
 const {test,expect}=require('@playwright/test');
+// Keep browser verification independent of the external font service.
+test.beforeEach(async({page})=>{await page.route('https://fonts.googleapis.com/**',route=>route.abort());await page.route('https://fonts.gstatic.com/**',route=>route.abort());});
 test('connected lessons teach facts concepts and skills with traces',async({page})=>{
   await page.goto('/#learn');await expect(page.locator('.learning-method section')).toHaveCount(3);await expect(page.locator('.lesson-route')).toHaveCount(7);
   for(const topic of ['strings','files','exceptions','collections','oop','weka','neural']){
