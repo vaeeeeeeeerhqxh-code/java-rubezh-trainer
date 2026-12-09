@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert');
 const root=path.join(__dirname,'..','dist');const sandbox={window:{}};vm.createContext(sandbox);
-const scripts=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)].map(x=>x[1]).filter(x=>x!=='app.js');
+const scripts=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)].map(x=>x[1]).filter(x=>!['app.js','lesson-view.js'].includes(x));
 for(const script of scripts)vm.runInContext(fs.readFileSync(path.join(root,script),'utf8'),sandbox,{filename:script});
 const {PRACTICE:p,THEORY:t,QUIZ:q}=sandbox.window;const topics=new Set(['strings','files','exceptions','collections','oop','weka','neural']);
 for(const arr of [p,t,q]){assert(Array.isArray(arr)&&arr.length>0);assert.equal(new Set(arr.map(x=>x.id)).size,arr.length);for(const x of arr)assert(topics.has(x.topic),x.id)}
