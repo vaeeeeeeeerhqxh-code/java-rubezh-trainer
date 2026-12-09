@@ -1,4 +1,15 @@
 const {test,expect}=require('@playwright/test');
+test('connected lessons teach facts concepts and skills with traces',async({page})=>{
+  await page.goto('/#learn');await expect(page.locator('.learning-method section')).toHaveCount(3);await expect(page.locator('.lesson-route')).toHaveCount(7);
+  for(const topic of ['strings','files','exceptions','collections','oop','weka','neural']){
+    await page.goto('/#learn/'+topic);await expect(page.locator('.lesson-section h2').first()).toBeVisible();await expect(page.locator('#lesson-trace')).toContainText('Шаг 1 из');
+    await page.getByRole('button',{name:'Следующий шаг',exact:true}).click();await expect(page.locator('#lesson-trace')).toContainText('Шаг 2 из');
+    await expect(page.locator('.lesson-body details[open]')).toHaveCount(0);
+  }
+  await page.getByRole('button',{name:'Разобрал тему и объяснил её'}).click();await page.reload();await expect(page.getByRole('button',{name:'Разобрал тему · отменить'})).toBeVisible();
+  await page.getByRole('link',{name:'Проверить знания',exact:true}).click();await expect(page.locator('#quiz-topic')).toHaveValue('neural');
+  await page.setViewportSize({width:390,height:844});await page.goto('/#learn/exceptions');expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);await page.screenshot({path:'test-results/lesson-mobile.png',fullPage:true});
+});
 test('control mode hides feedback and wrong answers can be retried',async({page})=>{
   await page.goto('/#quiz');await page.locator('#quiz-topic').selectOption('strings');await page.locator('#quiz-mode').selectOption('control');await page.getByRole('button',{name:'Начать тест'}).click();
   await page.locator('[data-answer="0"]').click();await expect(page.locator('.feedback')).toHaveCount(0);await expect(page.locator('.quiz-option.correct')).toHaveCount(0);
@@ -40,7 +51,7 @@ test('practice: hidden hints, saved draft, checklists, bookmarks, progress',asyn
 });
 test('filter tasks and theory, quiz feedback and complete result',async({page})=>{
   await page.goto('/#tasks');await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.PRACTICE.length));
-  await page.getByRole('button',{name:'Файлы',exact:true}).click();await expect(page.locator('.task-card')).toHaveCount(12);
+  await page.getByRole('button',{name:'Файлы',exact:true}).click();await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.PRACTICE.filter(x=>x.topic==='files').length));
   await page.locator('#search').fill('не бывает такого задания');await expect(page.locator('.empty')).toBeVisible();
   await page.goto('/#theory');await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.THEORY.length));
   await page.getByRole('button',{name:'Нейросети',exact:true}).click();await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.THEORY.filter(x=>x.topic==='neural').length));
@@ -56,6 +67,7 @@ test('exam saves answers, has 2 theories and 1 task, reveals on finish',async({p
   await page.locator('[data-exam-answer]').first().fill('Мой ответ');await page.locator('.editor').fill('class Main {}');
   await page.reload();await expect(page.locator('[data-exam-answer]').first()).toHaveValue('Мой ответ');await expect(page.locator('.editor')).toHaveValue('class Main {}');
   await page.getByRole('button',{name:'Завершить и открыть разбор'}).click();await expect(page.getByRole('heading',{name:'Разбор билета'})).toBeVisible();await expect(page.locator('.exam-review')).toHaveCount(2);await expect(page.locator('details.solution')).toHaveCount(1);
+  await page.goto('/#readiness');await page.locator('[data-exam-check]').first().check();await expect(page.locator('.stat').nth(3).locator('strong')).toHaveText('1');
 });
 test('exam timeout and progress round trip',async({page})=>{
   await page.goto('/#exam');await page.getByRole('button',{name:'Получить билет'}).click();
