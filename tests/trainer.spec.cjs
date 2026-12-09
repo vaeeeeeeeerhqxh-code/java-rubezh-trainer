@@ -1,4 +1,14 @@
 const {test,expect}=require('@playwright/test');
+test('exceptions topic has practice, theory and eight quiz questions',async({page})=>{
+  await page.goto('/#tasks/topic/exceptions');await expect(page.locator('.task-card')).toHaveCount(12);
+  await page.locator('.task-card a.btn').first().click();await expect(page.locator('details[open]')).toHaveCount(0);
+  await page.locator('summary').first().click();await expect(page.locator('details[open]')).toHaveCount(1);
+  await page.goto('/#theory/topic/exceptions');await expect(page.locator('.task-card')).toHaveCount(8);
+  await page.goto('/#quiz');await page.locator('#quiz-topic').selectOption('exceptions');await page.getByRole('button',{name:'Начать тест'}).click();
+  await expect(page.getByText('Вопрос 1 из 8',{exact:true})).toBeVisible();
+  for(let i=0;i<8;i++){await page.locator('[data-answer="0"]').click();await page.locator('[data-action="next-question"]').click()}
+  await expect(page.locator('.review-item')).toHaveCount(8);
+});
 test('practice: hidden hints, saved draft, checklists, bookmarks, progress',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');
   await expect(page.getByRole('heading',{name:'Понять. Написать. Запомнить.'})).toBeVisible();
@@ -13,10 +23,10 @@ test('practice: hidden hints, saved draft, checklists, bookmarks, progress',asyn
   await page.getByRole('button',{name:'Убрать из повторения'}).click();await expect(page.locator('.empty')).toBeVisible();expect(errors).toEqual([]);
 });
 test('filter tasks and theory, quiz feedback and complete result',async({page})=>{
-  await page.goto('/#tasks');await expect(page.locator('.task-card')).toHaveCount(32);
+  await page.goto('/#tasks');await expect(page.locator('.task-card')).toHaveCount(44);
   await page.getByRole('button',{name:'Файлы',exact:true}).click();await expect(page.locator('.task-card')).toHaveCount(12);
   await page.locator('#search').fill('не бывает такого задания');await expect(page.locator('.empty')).toBeVisible();
-  await page.goto('/#theory');await expect(page.locator('.task-card')).toHaveCount(32);
+  await page.goto('/#theory');await expect(page.locator('.task-card')).toHaveCount(40);
   await page.getByRole('button',{name:'Нейросети',exact:true}).click();await expect(page.locator('.task-card')).toHaveCount(5);
   await page.locator('.task-card a.btn').first().click();await expect(page.locator('details[open]')).toHaveCount(0);
   await page.getByText('Показать объяснение',{exact:true}).click();await expect(page.locator('details[open]')).toHaveCount(1);

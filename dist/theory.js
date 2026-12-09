@@ -316,3 +316,89 @@ window.QUIZ = [
   { id:'q23', topic:'neural', question:'Что означает эпоха обучения?', options:['Один отдельный пример','Одно вычисление softmax','Один полный проход по тренировочному набору','Проверка на тестовом наборе'], correct:2, explanation:'Внутри эпохи может быть много batch и обновлений параметров. Test для этих обновлений не используют.' },
   { id:'q24', topic:'neural', question:'Зачем нужны нелинейные активации между полносвязными слоями?', options:['Чтобы автоматически увеличить число классов','Чтобы исключить необходимость обучающих данных','Только для форматирования вывода','Чтобы сеть могла выражать нелинейные зависимости'], correct:3, explanation:'Композиция линейных преобразований остаётся линейной. Нелинейности позволяют моделировать более сложные границы.' }
 ];
+
+window.THEORY.push(
+  {
+    id:'t33', topic:'exceptions', title:'Иерархия исключений',
+    question:'Чем отличаются Throwable, Exception, RuntimeException и Error?',
+    answer:'Throwable — общий предок объектов, которые можно выбрасывать через throw. У него есть две основные ветви: Exception и Error. Exception описывает исключительные ситуации программы. Error обычно обозначает серьёзные проблемы среды выполнения, например OutOfMemoryError; такие ошибки обычно не пытаются штатно исправлять в прикладном коде.\n\nRuntimeException — подкласс Exception. RuntimeException и его потомки, а также Error и его потомки — непроверяемые исключения. Остальные исключения проверяемые: компилятор требует обработать их подходящим catch или объявить через throws. «Проверяемое» не значит, что ошибка обязательно возникнет: это правило проверки кода компилятором.',
+    example:'Throwable\n├─ Exception\n│  ├─ IOException              // checked\n│  │  └─ FileNotFoundException // checked\n│  └─ RuntimeException        // unchecked\n│     ├─ NullPointerException\n│     └─ NumberFormatException (через IllegalArgumentException)\n└─ Error                      // unchecked\n   └─ OutOfMemoryError',
+    trap:'catch (Exception e) ловит RuntimeException, но не ловит Error. Непроверяемые исключения тоже можно перехватывать; просто компилятор не требует этого.',
+    oral:'Почему new Scanner(new File("input.txt")) требует catch или throws, а Integer.parseInt("abc") — нет?',
+    oralAnswer:'Открытие файла объявляет проверяемое FileNotFoundException. NumberFormatException наследуется от RuntimeException, поэтому для него catch/throws необязателен, хотя ошибка действительно может возникнуть.'
+  },
+  {
+    id:'t34', topic:'exceptions', title:'Как выполняются try и catch',
+    question:'Куда переходит выполнение после исключения внутри try?',
+    answer:'try содержит действия, при которых может возникнуть исключение. Если исключения нет, выполняется весь try, а catch пропускается. Если исключение возникло, оставшаяся часть try пропускается. Java ищет первый подходящий catch и выполняет его обработчик. В рамках одного try срабатывает не более одного catch.\n\nЕсли обработчик завершился нормально, программа продолжает работу после конструкции try/catch. Прерванная строка и оставшиеся строки try заново не выполняются. Если подходящего catch нет, исключение передаётся наружу; обычное продолжение после этой конструкции не выполняется, пока внешний обработчик не решит ситуацию.',
+    example:'try {\n    System.out.println("A");\n    int n = Integer.parseInt("abc");\n    System.out.println("B");\n} catch (NumberFormatException e) {\n    System.out.println("C");\n}\nSystem.out.println("D");\n// Вывод: A, C, D — каждое с новой строки.',
+    trap:'После catch выполнение не возвращается на следующую строку внутри прерванного try. Для повторной попытки нужен явно написанный цикл.',
+    oral:'Если в try нет ошибки, выполнится ли catch «на всякий случай»?',
+    oralAnswer:'Нет. catch запускается только для подходящего исключения из try. При обычном выполнении управление сразу идёт дальше.'
+  },
+  {
+    id:'t35', topic:'exceptions', title:'Порядок catch и multi-catch',
+    question:'Почему узкие типы исключений должны стоять перед общими?',
+    answer:'Java выбирает первый catch, чей тип подходит выброшенному объекту. Обработчик подкласса должен идти перед обработчиком его предка. Например, FileNotFoundException — частный случай IOException, а IOException — частный случай Exception. Если поставить Exception первым, последующие обработчики этих подклассов станут недостижимыми, и компилятор сообщит об ошибке.\n\nКогда несколько разных исключений обрабатываются одинаково, можно записать multi-catch через символ |. Его типы не должны быть связаны отношением предок–потомок. Например, IOException | NumberFormatException допустимо, а IOException | FileNotFoundException — нет: второй тип уже покрывается первым.',
+    example:'try {\n    Integer.parseInt("abc");\n} catch (NumberFormatException e) {\n    System.out.println("Не число");\n} catch (RuntimeException e) {\n    System.out.println("Другая ошибка выполнения");\n}\n// Сработает только первый catch.',
+    trap:'Два подходящих catch не выполняются последовательно. В multi-catch используется |, а не логическое ||; переменной multi-catch нельзя присвоить другую ссылку.',
+    oral:'Можно ли сначала catch (Exception e), а затем catch (NumberFormatException e)?',
+    oralAnswer:'Нет. Exception уже перехватит NumberFormatException. Второй обработчик недостижим, и программа не скомпилируется.'
+  },
+  {
+    id:'t36', topic:'exceptions', title:'throw и throws — разные действия',
+    question:'Чем throw отличается от throws?',
+    answer:'throw — оператор, который прямо сейчас выбрасывает объект исключения. После него обычное выполнение текущего участка прекращается. Так можно сообщить о нарушении правила, например об отрицательном возрасте. throws в объявлении метода перечисляет типы исключений, которые могут уйти из метода к вызывающему коду.\n\nthrows сам по себе ничего не выбрасывает и не обрабатывает. Проверяемое исключение необходимо либо перехватить, либо разрешить ему выйти через подходящее throws. Для непроверяемого исключения объявление throws необязательно. При переопределении метода нельзя добавить более широкие проверяемые исключения, чем разрешает метод предка.',
+    example:'static void setAge(int age) {\n    if (age < 0) {\n        throw new IllegalArgumentException("Возраст меньше нуля");\n    }\n    System.out.println(age);\n}\n\nstatic String readFirstLine() throws IOException {\n    return Files.readAllLines(Path.of("input.txt")).get(0);\n}\n// Для второго метода нужны импорты java.io.IOException и java.nio.file.*.',
+    trap:'throws Exception не превращает ошибки в успешный результат. Если исключение выйдет из main необработанным, программа завершится с ошибкой.',
+    oral:'Можно ли написать throw new FileNotFoundException() без catch и без throws?',
+    oralAnswer:'В обычном методе нельзя, если исключение никак не перехватывается внутри: FileNotFoundException проверяемое. Метод должен обработать его или объявить FileNotFoundException либо подходящего предка в throws.'
+  },
+  {
+    id:'t37', topic:'exceptions', title:'finally и неожиданный return',
+    question:'Когда выполняется finally и почему из него не стоит возвращать результат?',
+    answer:'finally выполняет завершающие действия при выходе из try/catch: при обычном завершении, при return и при передаче исключения наружу. Сначала вычисляется возвращаемое значение, затем выполняется finally, затем заканчивается возврат — если finally сам не изменил способ завершения.\n\nreturn или новое исключение из finally могут заменить уже ожидающий результат или исключение. Из-за этого легко потерять исходную причину ошибки. Поэтому finally обычно оставляют для завершающих действий, а для файлов предпочитают try-with-resources. Слово «всегда» здесь слишком сильное: например, при завершении JVM через System.exit или аварийном прекращении процесса finally может не выполниться.',
+    example:'static int value() {\n    try {\n        return 1;\n    } finally {\n        return 2; // Плохой стиль: заменит предыдущий return.\n    }\n}\n// System.out.println(value()) выведет 2.',
+    trap:'finally не означает catch. Он выполняет завершающий код, но сам по себе не подавляет исходное исключение, если завершился нормально.',
+    oral:'Если try выбросил исключение, catch не подошёл, а finally только напечатал сообщение — ошибка исчезнет?',
+    oralAnswer:'Нет. Сначала выполнится finally, затем исходное исключение продолжит распространяться наружу.'
+  },
+  {
+    id:'t38', topic:'exceptions', title:'Распространение по стеку вызовов',
+    question:'Как ошибка из одного метода попадает в catch другого метода?',
+    answer:'Когда метод выбрасывает исключение и не обрабатывает его, выполнение этого вызова прерывается. Java поднимается к вызывающему методу и ищет подходящий обработчик вокруг вызова. Так исключение может пройти через несколько методов. При выходе из затронутых блоков выполняются их finally и закрываются ресурсы try-with-resources.\n\nЕсли обработчик найден, выполнение продолжается по правилам этого обработчика. Незавершённые методы не возобновляются автоматически. Stack trace показывает цепочку вызовов и место возникновения проблемы, поэтому полезно читать тип исключения и первую относящуюся к своему коду строку.',
+    example:'static void first() {\n    second();\n    System.out.println("После second");\n}\nstatic void second() {\n    throw new IllegalStateException("Нет данных");\n}\n// В main:\ntry { first(); }\ncatch (IllegalStateException e) { System.out.println(e.getMessage()); }\nSystem.out.println("Дальше");\n// Вывод: Нет данных; Дальше. Строка после second не выполнится.',
+    trap:'catch не является глобальным: он связан со своим try. Исключение, возникшее внутри catch, не попадёт в другой соседний catch того же try; нужен внешний обработчик.',
+    oral:'Если ошибка возникла до начала try, поймает ли её catch этого try?',
+    oralAnswer:'Нет. Этот catch обрабатывает исключения из связанного блока try и вызываемых из него действий. Код до try не входит в его область обработки.'
+  },
+  {
+    id:'t39', topic:'exceptions', title:'try-with-resources и закрытие',
+    question:'Как гарантировать закрытие файла даже при ошибке чтения?',
+    answer:'Ресурс можно объявить в скобках try-with-resources. Он должен поддерживать AutoCloseable, что выполняется, например, для Scanner. Java автоматически вызывает close() при выходе из блока. Это работает и при исключении внутри. Несколько ресурсов закрываются в порядке, обратном их открытию.\n\nЕсли тело try выбросило исключение, а close() тоже завершился с ошибкой, основным остаётся исключение тела. Ошибка закрытия сохраняется как подавленное исключение, которое можно получить через getSuppressed(). Если следующий ресурс не удалось открыть, ранее успешно открытые ресурсы тоже закрываются.',
+    example:'try (Scanner reader = new Scanner(new File("input.txt"), "UTF-8")) {\n    while (reader.hasNextLine()) {\n        int age = Integer.parseInt(reader.nextLine());\n        System.out.println(age);\n    }\n} catch (FileNotFoundException e) {\n    System.out.println("Файл не открылся");\n} catch (NumberFormatException e) {\n    System.out.println("Встретилось не число");\n}\n// Scanner закроется и при ошибке parseInt.',
+    trap:'Автоматическое закрытие не означает автоматическое восстановление работы. После ошибки внутри тела try оставшаяся часть этого тела пропускается.',
+    oral:'Открыты ресурсы A, затем B. В каком порядке они закроются?',
+    oralAnswer:'Сначала B, затем A. Если тело уже выбросило исключение, ошибки закрытия добавляются к нему как suppressed, а не заменяют его.'
+  },
+  {
+    id:'t40', topic:'exceptions', title:'Ошибка одной строки или всего файла',
+    question:'Где поставить try/catch, чтобы пропустить плохое число и продолжить чтение файла?',
+    answer:'Место try определяет, какую часть работы прервёт исключение. Если весь while находится в одном try, первое неверное число выбросит управление из цикла в catch. Чтение остальных строк само не возобновится. Чтобы обрабатывать ошибки каждой записи отдельно, преобразование строки помещают в try/catch внутри while.\n\nОшибка открытия файла относится ко всему чтению: без открытого Scanner продолжать невозможно. Ошибка числового формата относится к конкретной строке и может быть обработана локально. Если строки разделены через split, сначала проверяют количество полей, затем преобразуют нужное значение. Не стоит ловить слишком общий Exception только для того, чтобы молча пропускать любые ошибки кода.',
+    example:'int sum = 0;\nwhile (reader.hasNextLine()) {\n    String line = reader.nextLine();\n    try {\n        int value = Integer.parseInt(line.trim());\n        sum += value;\n    } catch (NumberFormatException e) {\n        System.out.println("Пропущена строка: " + line);\n    }\n}\n// Для строк 10, abc, 20 сумма равна 30.',
+    trap:'Чтение следующей строки должно происходить на каждом обороте. Если сделать continue до чтения новых данных в другом варианте цикла, можно снова и снова обрабатывать одно значение.',
+    oral:'Будет ли NumberFormatException ловить отсутствие parts[2] в короткой записи?',
+    oralAnswer:'Нет. Для несуществующего индекса массива возникнет ArrayIndexOutOfBoundsException. Лучше заранее проверить parts.length, а NumberFormatException оставить для ошибки преобразования текста в число.'
+  }
+);
+
+window.QUIZ.push(
+  { id:'q25', topic:'exceptions', question:'Какое исключение является проверяемым (checked)?', options:['NumberFormatException','FileNotFoundException','NullPointerException','ArithmeticException'], correct:1, explanation:'FileNotFoundException наследуется от IOException и требует обработки или подходящего throws. Остальные перечисленные исключения наследуются от RuntimeException.' },
+  { id:'q26', topic:'exceptions', question:'try { print("A"); parseInt("x"); print("B"); } catch (NumberFormatException e) { print("C"); } print("D"); Какой порядок вывода? Здесь print — вывод, parseInt — Integer.parseInt.', options:['ABCD','ACBD','AB','ACD'], correct:3, explanation:'A выводится до ошибки. После ошибки B пропускается, выполняется catch с C, затем обычное продолжение с D.' },
+  { id:'q27', topic:'exceptions', question:'Что будет, если после try поставить сначала catch (Exception e), затем catch (NumberFormatException e)?', options:['Ошибка компиляции: второй catch недостижим','Оба catch сработают','Выполнится только второй catch','Порядок не имеет значения'], correct:0, explanation:'Exception — предок NumberFormatException. Первый обработчик уже покрывает все случаи второго, поэтому такой порядок запрещён.' },
+  { id:'q28', topic:'exceptions', question:'Что делает throws IOException в объявлении метода?', options:['Сразу выбрасывает IOException','Обязательно перехватывает IOException','Объявляет возможность передать IOException наружу','Автоматически повторяет неудачную операцию'], correct:2, explanation:'throws — объявление в сигнатуре. Само возникновение ошибки или оператор throw происходит отдельно, а обработка выполняется через catch.' },
+  { id:'q29', topic:'exceptions', question:'Метод содержит try { return 1; } finally { return 2; }. Какой результат?', options:['1','2','3','Ошибка компиляции'], correct:1, explanation:'return из finally заменяет ожидавший return из try. Так писать не рекомендуется: можно скрыть исходный результат или исключение.' },
+  { id:'q30', topic:'exceptions', question:'Какой multi-catch недопустим из-за связи типов?', options:['IOException | FileNotFoundException','IOException | NumberFormatException','NumberFormatException | NullPointerException','IOException | IllegalArgumentException'], correct:0, explanation:'FileNotFoundException — подкласс IOException. В одном multi-catch нельзя перечислять предка и его потомка, потому что общий тип уже покрывает частный.' },
+  { id:'q31', topic:'exceptions', question:'try-with-resources открыл A, затем B. Тело выбросило исключение. Как закрываются ресурсы?', options:['Не закрываются из-за ошибки','Только A','Сначала A, затем B','Сначала B, затем A'], correct:3, explanation:'Успешно открытые ресурсы закрываются в обратном порядке. Ошибки закрытия не должны терять основное исключение: они могут быть сохранены как suppressed.' },
+  { id:'q32', topic:'exceptions', question:'Файл содержит строки 10, abc, 20. Нужно пропустить abc и получить сумму 30. Где перехватывать NumberFormatException?', options:['Только вокруг открытия File','После цикла без try','Внутри цикла вокруг преобразования каждой строки','В отдельном методе, который не вызывается'], correct:2, explanation:'Локальный catch обрабатывает ошибку текущей строки, после чего начинается следующий оборот. Один try вокруг всего while при ошибке прервёт весь этот цикл.' }
+);

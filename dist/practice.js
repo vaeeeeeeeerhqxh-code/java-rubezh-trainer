@@ -327,5 +327,129 @@ window.PRACTICE = (() => {
       checks: ['Созданы две разные сигнатуры add.', 'Результаты 5 и 5.5.', 'Можно объяснить отличие перегрузки от переопределения.']
     }
   ];
+  // В заданиях об исключениях main не скрывает checked-ошибки общим throws.
+  const exceptionJava = (...args) => java(...args).replace('main(String[] args) throws Exception', 'main(String[] args)');
+  data.push(
+    {
+      id: 'p33', topic: 'exceptions', title: 'Текст оказался не числом', level: 1, minutes: 8,
+      prompt: 'Создай строку "19x" и попробуй преобразовать её в int. Если преобразование удалось, выведи число. Если строка не является целым числом, перехвати NumberFormatException и выведи "Не число". После try/catch всегда выведи "Продолжаем".',
+      input: '19x', expected: 'Не число\nПродолжаем',
+      hints: ['Операцию Integer.parseInt помести в try.', 'catch (NumberFormatException error) обработает ошибку преобразования.', 'Сообщение Продолжаем поставь после всего try/catch, чтобы оно не зависело от исхода.'],
+      solution: exceptionJava('String text = "19x";\ntry {\n    int number = Integer.parseInt(text);\n    System.out.println(number);\n} catch (NumberFormatException error) {\n    System.out.println("Не число");\n}\nSystem.out.println("Продолжаем");'),
+      explanation: 'При неверном формате parseInt выбрасывает исключение. Оставшаяся часть try пропускается, управление переходит в подходящий catch. После обработки программа продолжает выполнение после блока catch.',
+      pitfalls: ['Перехватывается исключение, которое возникло внутри соответствующего try.', 'throws не заменяет обработку: он передаёт исключение дальше.', 'parseInt не исправляет текст и не превращает 19x в 19.'],
+      checks: ['parseInt находится внутри try.', 'Перехвачена именно NumberFormatException.', 'Продолжаем выводится и для 19x, и для корректного числа.']
+    },
+    {
+      id: 'p34', topic: 'exceptions', title: 'Целочисленное деление на ноль', level: 1, minutes: 8,
+      prompt: 'Создай int numerator = 10 и int denominator = 0. В try вычисли numerator / denominator и выведи результат. Перехвати ArithmeticException и выведи "Делить на ноль нельзя". После обработки выведи "Готово". Используй переменную знаменателя.',
+      input: 'numerator = 10\ndenominator = 0', expected: 'Делить на ноль нельзя\nГотово',
+      hints: ['Деление двух int на нулевой знаменатель вызывает ArithmeticException.', 'И вычисление, и вывод результата должны быть внутри try.', 'После catch программа может продолжаться обычным образом.'],
+      solution: exceptionJava('int numerator = 10;\nint denominator = 0;\ntry {\n    int result = numerator / denominator;\n    System.out.println(result);\n} catch (ArithmeticException error) {\n    System.out.println("Делить на ноль нельзя");\n}\nSystem.out.println("Готово");'),
+      explanation: 'Исключение возникает при выполнении деления. Для double поведение другое: 10.0 / 0.0 даёт Infinity, а 0.0 / 0.0 — NaN, поэтому этот catch предназначен именно для целочисленной арифметики.',
+      pitfalls: ['NumberFormatException не подходит для деления на ноль.', 'Не надо ожидать ArithmeticException от деления double на 0.0.', 'Переменная result, объявленная внутри try, недоступна снаружи блока.'],
+      checks: ['Используются int и переменная denominator.', 'Ошибку обрабатывает ArithmeticException.', 'При denominator = 2 программа выводит 5 и Готово.']
+    },
+    {
+      id: 'p35', topic: 'exceptions', title: 'Индекс за пределами массива', level: 1, minutes: 9,
+      prompt: 'Создай массив int[] scores = {70, 80, 90} и int index = 3. Попробуй вывести scores[index]. Перехвати ArrayIndexOutOfBoundsException и выведи "Нет такого элемента". В конце выведи длину массива.',
+      input: 'scores = {70, 80, 90}\nindex = 3', expected: 'Нет такого элемента\n3',
+      hints: ['В массиве длиной 3 допустимы индексы 0, 1, 2.', 'Обращение scores[index] помести в try.', 'После catch длину можно получить через scores.length.'],
+      solution: exceptionJava('int[] scores = {70, 80, 90};\nint index = 3;\ntry {\n    System.out.println(scores[index]);\n} catch (ArrayIndexOutOfBoundsException error) {\n    System.out.println("Нет такого элемента");\n}\nSystem.out.println(scores.length);'),
+      explanation: 'Индекс 3 означает четвёртый элемент, которого в массиве нет. ArrayIndexOutOfBoundsException сообщает о выходе за границы. В обычной программе можно заранее проверить границы; здесь цель — освоить обработку исключения.',
+      pitfalls: ['Длина массива не является последним допустимым индексом.', 'Отрицательные индексы тоже недопустимы.', 'У массива length — поле без скобок, у String length() — метод.'],
+      checks: ['Выход за границы обработан.', 'После catch выводится длина 3.', 'При index = 2 выводится 90, затем 3.']
+    },
+    {
+      id: 'p36', topic: 'exceptions', title: 'Один обработчик для двух ошибок', level: 2, minutes: 12,
+      prompt: 'Для массива строк {"abc", "0", "2"} по очереди преобразуй каждую строку в int и выведи результат 10 / число. Ошибки формата и деления на ноль обработай одним multi-catch. Для ошибки выводи "Неверные данные: " и исходную строку. Обработка массива должна продолжиться.',
+      input: 'abc\n0\n2', expected: 'Неверные данные: abc\nНеверные данные: 0\n5',
+      hints: ['Для каждого элемента нужен собственный try внутри цикла.', 'Несвязанные наследованием типы исключений в одном catch разделяются символом |.', 'Подходят NumberFormatException | ArithmeticException.'],
+      solution: exceptionJava('String[] values = {"abc", "0", "2"};\nfor (String value : values) {\n    try {\n        int number = Integer.parseInt(value);\n        System.out.println(10 / number);\n    } catch (NumberFormatException | ArithmeticException error) {\n        System.out.println("Неверные данные: " + value);\n    }\n}'),
+      explanation: 'Первый элемент вызывает ошибку преобразования, второй — арифметики. Multi-catch объединяет одинаковую обработку двух типов. У NumberFormatException и ArithmeticException общий предок RuntimeException, но ни один из этих двух типов не является подклассом другого.',
+      pitfalls: ['Между типами используется |, а не ||.', 'Нельзя объединять в multi-catch тип и его подкласс.', 'try вокруг всего цикла не позволит продолжить его после первой ошибки.'],
+      checks: ['Обе ошибки обрабатывает один catch.', 'После abc и 0 обработан элемент 2.', 'Корректный результат равен 5.']
+    },
+    {
+      id: 'p37', topic: 'exceptions', title: 'Порядок catch имеет значение', level: 2, minutes: 14,
+      prompt: 'Обработай строки {"abc", "-3", "5"}. Преобразуй каждую в int. Для отрицательного числа сам выбрось IllegalArgumentException. Для NumberFormatException выведи "Не число", для остальных IllegalArgumentException — "Возраст меньше нуля". Корректный возраст выведи как число. Используй два catch в правильном порядке.',
+      input: 'abc\n-3\n5', expected: 'Не число\nВозраст меньше нуля\n5',
+      hints: ['NumberFormatException наследуется от IllegalArgumentException.', 'Более конкретный catch должен идти перед более общим.', 'После parseInt проверь отрицательный возраст и используй throw new IllegalArgumentException().'],
+      solution: exceptionJava('String[] values = {"abc", "-3", "5"};\nfor (String value : values) {\n    try {\n        int age = Integer.parseInt(value);\n        if (age < 0) {\n            throw new IllegalArgumentException("Отрицательный возраст");\n        }\n        System.out.println(age);\n    } catch (NumberFormatException error) {\n        System.out.println("Не число");\n    } catch (IllegalArgumentException error) {\n        System.out.println("Возраст меньше нуля");\n    }\n}'),
+      explanation: 'Catch проверяются сверху вниз. Если общий IllegalArgumentException поставить первым, обработчик его подкласса NumberFormatException станет недостижимым, и компилятор отклонит программу. Для одного исключения выполняется один подходящий catch.',
+      pitfalls: ['Общий catch перед частным — ошибка компиляции.', 'Оба catch не выполняются подряд для одной ошибки.', 'throw создаёт текущую ошибку, а throws в заголовке метода только объявляет возможную передачу.'],
+      checks: ['NumberFormatException стоит первым.', 'abc и -3 получают разные сообщения.', 'Обработка доходит до возраста 5.']
+    },
+    {
+      id: 'p38', topic: 'exceptions', title: 'finally перед возвратом результата', level: 2, minutes: 15,
+      prompt: 'Создай метод static int parseOrMinusOne(String text) в классе Parser. В try возвращай Integer.parseInt(text), при NumberFormatException возвращай -1. В finally выведи "Проверка завершена". В main выведи результаты вызовов для "12" и "bad". В finally не используй return.',
+      input: '12\nbad', expected: 'Проверка завершена\n12\nПроверка завершена\n-1',
+      hints: ['finally ставится после catch.', 'Даже при return из try или catch перед завершением метода выполняется finally.', 'В main используй println(Parser.parseOrMinusOne(...)); сообщение finally появится раньше числа.'],
+      solution: exceptionJava('System.out.println(Parser.parseOrMinusOne("12"));\nSystem.out.println(Parser.parseOrMinusOne("bad"));', '', 'class Parser {\n    static int parseOrMinusOne(String text) {\n        try {\n            return Integer.parseInt(text);\n        } catch (NumberFormatException error) {\n            return -1;\n        } finally {\n            System.out.println("Проверка завершена");\n        }\n    }\n}'),
+      explanation: 'Возвращаемое значение сначала вычисляется, затем выполняется finally, после чего метод возвращает значение вызывающему коду. Return или исключение из самого finally может заменить прежний результат или исключение, поэтому так обычно не делают. При принудительном завершении JVM выполнение finally не гарантируется.',
+      pitfalls: ['finally выполняется и при успешном преобразовании.', 'return из finally может скрыть исходную ошибку.', 'Не следует говорить, что finally выполняется абсолютно всегда, включая остановку JVM.'],
+      checks: ['Для каждого вызова сообщение появляется перед числом.', 'В finally нет return.', 'Для плохого текста возвращается -1.']
+    },
+    {
+      id: 'p39', topic: 'exceptions', title: 'Своя проверка через throw', level: 2, minutes: 15,
+      prompt: 'Создай метод static void checkAge(int age) в классе AgeRules. Допустим возраст от 0 до 120 включительно. Для значения вне диапазона выбрасывай IllegalArgumentException с сообщением "Недопустимый возраст". Проверь значения 17, -1, 121 в main. Для успеха выводи "OK: " и возраст, для ошибки — getMessage().',
+      input: '17\n-1\n121', expected: 'OK: 17\nНедопустимый возраст\nНедопустимый возраст',
+      hints: ['Недопустимость задаётся условием age < 0 || age > 120.', 'throw new IllegalArgumentException("сообщение") прекращает обычное выполнение метода.', 'В вызывающем коде catch может прочитать текст ошибки через error.getMessage().'],
+      solution: exceptionJava('int[] ages = {17, -1, 121};\nfor (int age : ages) {\n    try {\n        AgeRules.checkAge(age);\n        System.out.println("OK: " + age);\n    } catch (IllegalArgumentException error) {\n        System.out.println(error.getMessage());\n    }\n}', '', 'class AgeRules {\n    static void checkAge(int age) {\n        if (age < 0 || age > 120) {\n            throw new IllegalArgumentException("Недопустимый возраст");\n        }\n    }\n}'),
+      explanation: 'Метод проверки сам определяет нарушение условия и создаёт исключение. IllegalArgumentException относится к unchecked-исключениям: компилятор не требует объявлять его в throws или обязательно перехватывать. Здесь catch нужен для понятного сообщения и продолжения цикла.',
+      pitfalls: ['new IllegalArgumentException без throw лишь создаст объект ошибки.', '&& вместо || никогда не выявит одновременно меньше 0 и больше 120.', 'Сообщение OK должно выполняться только после успешной проверки.'],
+      checks: ['Возраст 0 и 120 принимается.', 'Ошибка выбрасывается внутри метода проверки.', 'В main выводится сообщение самого исключения.']
+    },
+    {
+      id: 'p40', topic: 'exceptions', title: 'Собственное checked-исключение', level: 3, minutes: 20,
+      prompt: 'Создай ScoreException extends Exception с конструктором для сообщения. В классе ScoreRules напиши static int check(int score) throws ScoreException. Допустимы баллы 0–100; иначе выбрасывай ScoreException("Балл вне диапазона"). В main вызови метод для 85 и 120 и обработай ошибку. У main не должно быть throws Exception.',
+      input: '85\n120', expected: '85\nБалл вне диапазона',
+      hints: ['Конструктор собственного исключения передаёт сообщение через super(message).', 'Исключение, которое extends Exception напрямую, является checked.', 'Метод check объявляет throws ScoreException, а main ловит его через catch (ScoreException error).'],
+      solution: exceptionJava('int[] scores = {85, 120};\nfor (int score : scores) {\n    try {\n        System.out.println(ScoreRules.check(score));\n    } catch (ScoreException error) {\n        System.out.println(error.getMessage());\n    }\n}', '', 'class ScoreException extends Exception {\n    ScoreException(String message) {\n        super(message);\n    }\n}\n\nclass ScoreRules {\n    static int check(int score) throws ScoreException {\n        if (score < 0 || score > 100) {\n            throw new ScoreException("Балл вне диапазона");\n        }\n        return score;\n    }\n}'),
+      explanation: 'Компилятор требует обработать checked-исключение или объявить его передачу через throws. ScoreRules.check передаёт ошибку вызывающему коду, а main обрабатывает её. Throw выбрасывает конкретный объект; throws перечисляет возможные исключения в заголовке метода.',
+      pitfalls: ['extends RuntimeException создал бы unchecked-исключение, что не соответствует условию.', 'Само объявление throws не создаёт исключение.', 'Добавление throws Exception к main обошло бы требование локальной обработки.'],
+      checks: ['ScoreException наследуется от Exception.', 'У check есть throws ScoreException и throw при ошибке.', 'Main ловит конкретный ScoreException без общего throws.']
+    },
+    {
+      id: 'p41', topic: 'exceptions', title: 'Файл не найден', level: 2, minutes: 12,
+      prompt: 'Попробуй открыть файл missing_for_java_training.txt в UTF-8 через Scanner и File. Для этого упражнения убедись, что файла с таким именем нет в рабочей папке. Перехвати именно FileNotFoundException и выведи "Файл не найден". После обработки выведи "Программа продолжилась". Если файл существует, выведи его строки и корректно закрой Scanner.',
+      input: 'Файл missing_for_java_training.txt отсутствует.', expected: 'Файл не найден\nПрограмма продолжилась',
+      hints: ['Исключение может возникнуть уже при new Scanner, поэтому открытие должно входить в try.', 'try (Scanner scan = ...) автоматически закрывает открытый ресурс.', 'catch (FileNotFoundException error) ставится после блока try с ресурсом.'],
+      solution: exceptionJava('try (Scanner scan = new Scanner(new File("missing_for_java_training.txt"), "UTF-8")) {\n    while (scan.hasNextLine()) {\n        System.out.println(scan.nextLine());\n    }\n} catch (FileNotFoundException error) {\n    System.out.println("Файл не найден");\n}\nSystem.out.println("Программа продолжилась");', fileImports + '\nimport java.io.FileNotFoundException;'),
+      explanation: 'File обозначает путь, а попытка открытия происходит в конструкторе Scanner. FileNotFoundException является checked-исключением и здесь обработано явно. В этом упражнении файл отсутствует; в общем случае такой тип ошибки также возможен, когда путь нельзя открыть для чтения.',
+      pitfalls: ['new Scanner до try оставит ошибку открытия вне обработки.', 'new File сам не создаёт файл.', 'Относительный путь отсчитывается от рабочей папки запуска, а не обязательно от папки Main.java.'],
+      checks: ['Попытка открыть файл включена в try.', 'Перехвачен конкретный FileNotFoundException.', 'После отсутствующего файла программа продолжает выполнение.']
+    },
+    {
+      id: 'p42', topic: 'exceptions', title: 'Пропустить ошибочную строку', level: 2, minutes: 16,
+      prompt: 'В input.txt каждая строка должна содержать целое число. Прочитай файл, сложи корректные числа, а строки с неверным форматом пропусти и посчитай. Пробелы вокруг числа разрешены. Выведи сумму, затем количество ошибок, каждое на новой строке. Если файл не открывается, выведи "Файл недоступен" и прекрати main. Файл примера содержит 10, abc, 20, 3x, -5.',
+      input: '10\nabc\n20\n3x\n-5', expected: '25\n2',
+      hints: ['Внешний try нужен для открытия файла, внутренний — для преобразования одной строки.', 'NumberFormatException обрабатывай внутри while, чтобы прочитать следующие строки.', 'После catch увеличивай errors; сумму изменяй только после успешного parseInt.'],
+      solution: exceptionJava('int sum = 0;\nint errors = 0;\ntry (Scanner scan = new Scanner(new File("input.txt"), "UTF-8")) {\n    while (scan.hasNextLine()) {\n        String line = scan.nextLine().trim();\n        try {\n            sum += Integer.parseInt(line);\n        } catch (NumberFormatException error) {\n            errors++;\n        }\n    }\n} catch (FileNotFoundException error) {\n    System.out.println("Файл недоступен");\n    return;\n}\nSystem.out.println(sum);\nSystem.out.println(errors);', fileImports + '\nimport java.io.FileNotFoundException;'),
+      explanation: 'Ошибка отдельного значения не должна отменять обработку всего файла. Внутренний try/catch ограничивает область ошибки одной строкой. Пустая строка не является целым числом и тоже считается ошибкой. Входные числа и сумма в этой задаче помещаются в int.',
+      pitfalls: ['Catch преобразования вокруг всего while остановит цикл на первой ошибке.', 'nextLine должен выполняться до повторной попытки преобразования следующей строки.', 'Ошибка открытия файла и ошибка текста числа — разные типы исключений.'],
+      checks: ['После abc прочитано число 20.', 'Получена сумма 25 и две ошибки.', 'Пустой файл даёт сумму 0 и ошибок 0.']
+    },
+    {
+      id: 'p43', topic: 'exceptions', title: 'Повторить ввод после плохого токена', level: 3, minutes: 18,
+      prompt: 'Читай из клавиатуры токены через Scanner.nextInt(), пока не встретится первое корректное целое число. При InputMismatchException выводи "Введите целое число", удаляй плохой токен и пробуй следующий. Корректное число выведи и заверши цикл. Если ввод закончился раньше, выведи "Ввод закончился". Проверочный ввод: abc 3.5 24.',
+      input: 'abc 3.5 24', expected: 'Введите целое число\nВведите целое число\n24',
+      hints: ['После InputMismatchException плохой токен остаётся в Scanner.', 'В catch вызови scan.next(), чтобы удалить один плохой токен.', 'Проверяй scan.hasNext() до попытки nextInt; при успехе поставь found = true и break.'],
+      solution: exceptionJava('boolean found = false;\ntry (Scanner scan = new Scanner(System.in)) {\n    while (scan.hasNext()) {\n        try {\n            int number = scan.nextInt();\n            System.out.println(number);\n            found = true;\n            break;\n        } catch (InputMismatchException error) {\n            System.out.println("Введите целое число");\n            scan.next();\n        }\n    }\n}\nif (!found) {\n    System.out.println("Ввод закончился");\n}', 'import java.util.Scanner;\nimport java.util.InputMismatchException;'),
+      explanation: 'nextInt не удаляет токен, который не удалось распознать. Без scan.next() цикл будет снова и снова пробовать тот же текст. hasNext защищает от попытки чтения после завершения ввода. Для этого решения закрытие Scanner также закрывает System.in, что допустимо в конце отдельной программы.',
+      pitfalls: ['continue без удаления токена создаёт бесконечный цикл ошибок.', 'nextLine удалит остаток всей строки, включая возможное корректное число.', 'InputMismatchException отличается от NumberFormatException, возникающего при Integer.parseInt.'],
+      checks: ['Плохие токены abc и 3.5 удалены.', 'Корректный 24 выведен ровно один раз.', 'При завершении ввода без числа появляется Ввод закончился.']
+    },
+    {
+      id: 'p44', topic: 'exceptions', title: 'Мини-билет: устойчивый разбор файла', level: 3, minutes: 22,
+      prompt: 'Прочитай input.txt формата имя;возраст;город. Корректная запись содержит ровно 3 поля, непустые имя и город и целый возраст 0–120. Пробелы вокруг полей удаляй. Некорректные записи пропускай и считай. Корректных жителей Astana записывай в output.txt в UTF-8 как имя и возраст через пробел. В консоль выведи "Записано: N" и "Ошибок: M". Если открыть вход или выход не удалось, выведи "Ошибка файла". Пустая строка считается неверной записью.',
+      input: 'Ali;19;Astana\nDana;abc;Almaty\nArman;18;Astana\nBad;25;\nA;-1;Astana\nDana;21;Almaty', expected: 'output.txt:\nAli 19\nArman 18\n\nКонсоль:\nЗаписано: 2\nОшибок: 3',
+      hints: ['Проверяй структуру до обращения к индексам. split(";", -1) сохраняет пустой город.', 'Для неверной структуры или диапазона можно throw new IllegalArgumentException. NumberFormatException тоже наследуется от него.', 'Внутри цикла ловится IllegalArgumentException, а снаружи — IOException от открытия файлов. PrintWriter.checkError позволяет проверить ошибки записи.'],
+      solution: exceptionJava('int written = 0;\nint errors = 0;\ntry (Scanner scan = new Scanner(new File("input.txt"), "UTF-8");\n     PrintWriter writer = new PrintWriter("output.txt", "UTF-8")) {\n    while (scan.hasNextLine()) {\n        String line = scan.nextLine();\n        try {\n            String[] parts = line.split(";", -1);\n            if (parts.length != 3) {\n                throw new IllegalArgumentException("Неверное число полей");\n            }\n            String name = parts[0].trim();\n            String city = parts[2].trim();\n            int age = Integer.parseInt(parts[1].trim());\n            if (name.isEmpty() || city.isEmpty() || age < 0 || age > 120) {\n                throw new IllegalArgumentException("Неверная запись");\n            }\n            if (city.equals("Astana")) {\n                writer.println(name + " " + age);\n                written++;\n            }\n        } catch (IllegalArgumentException error) {\n            errors++;\n        }\n    }\n    if (scan.ioException() != null || writer.checkError()) {\n        System.out.println("Ошибка файла");\n        return;\n    }\n} catch (IOException error) {\n    System.out.println("Ошибка файла");\n    return;\n}\nSystem.out.println("Записано: " + written);\nSystem.out.println("Ошибок: " + errors);', writeImports + '\nimport java.io.IOException;'),
+      explanation: 'Внутренний catch обрабатывает только ошибку текущей записи и позволяет продолжить чтение. NumberFormatException уже включён через родительский IllegalArgumentException. Корректная запись другого города не считается ошибкой. Внешний IOException обрабатывает открытие ресурсов; Scanner.ioException и PrintWriter.checkError выявляют зарегистрированные ошибки ввода и вывода.',
+      pitfalls: ['Нельзя объединить IllegalArgumentException и его подкласс NumberFormatException в multi-catch.', 'Отсутствие Astana в корректной записи не является ошибкой формата.', 'PrintWriter запоминает ошибки записи; обычного catch IOException вокруг println недостаточно.'],
+      checks: ['В файле сохранены Ali 19 и Arman 18.', 'Корректная Dana из Almaty не увеличивает число ошибок.', 'Неверная запись не мешает обработать следующую.']
+    }
+  );
   return data;
 })();
