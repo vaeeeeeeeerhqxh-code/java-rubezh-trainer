@@ -1,13 +1,29 @@
 const {test,expect}=require('@playwright/test');
-test('exceptions topic has practice, theory and eight quiz questions',async({page})=>{
-  await page.goto('/#tasks/topic/exceptions');await expect(page.locator('.task-card')).toHaveCount(12);
+test('control mode hides feedback and wrong answers can be retried',async({page})=>{
+  await page.goto('/#quiz');await page.locator('#quiz-topic').selectOption('strings');await page.locator('#quiz-mode').selectOption('control');await page.getByRole('button',{name:'Начать тест'}).click();
+  await page.locator('[data-answer="0"]').click();await expect(page.locator('.feedback')).toHaveCount(0);await expect(page.locator('.quiz-option.correct')).toHaveCount(0);
+  const original=await page.evaluate(()=>window.QUIZ.find(x=>x.topic==='strings'));
+  await page.evaluate(id=>{const s=JSON.parse(localStorage.getItem('java-rubezh-v1'));s.wrong={[id]:true};localStorage.setItem('java-rubezh-v1',JSON.stringify(s))},original.id);
+  await page.reload();await page.locator('#quiz-mode').selectOption('mistakes');await page.getByRole('button',{name:'Начать тест'}).click();
+  await expect(page.getByText('Вопрос 1 из 1',{exact:true})).toBeVisible();
+  await page.locator('.quiz-option').filter({has:page.getByText(original.options[original.correct],{exact:true})}).click();await expect(page.locator('.feedback')).toContainText('Верно.');await page.locator('[data-action="next-question"]').click();
+  expect(await page.evaluate(id=>JSON.parse(localStorage.getItem('java-rubezh-v1')).wrong[id],original.id)).toBe(false);
+});
+test('readiness records independent practice and supports old backup',async({page})=>{
+  await page.goto('/#tasks/p01');await page.getByRole('button',{name:'Решил без подсказок',exact:true}).click();await page.reload();await expect(page.getByRole('button',{name:'Решено самостоятельно · отменить'})).toBeVisible();
+  await page.goto('/#readiness');await expect(page.getByText('Решено самостоятельно: 1 /',{exact:false})).toBeVisible();
+  await page.goto('/#plan');const old={done:{p01:true},saved:{},drafts:{},checks:{},plan:{},quizHistory:[]};
+  await page.locator('#import-file').setInputFiles({name:'java-progress.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'java-rubezh-v1',state:old}))});await page.goto('/#readiness');await expect(page.getByRole('heading',{name:'Проверяй навыки, а не число прочитанных страниц'})).toBeVisible();
+});
+test('exceptions topic has practice, theory and quiz questions',async({page})=>{
+  await page.goto('/#tasks/topic/exceptions');await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.PRACTICE.filter(x=>x.topic==='exceptions').length));
   await page.locator('.task-card a.btn').first().click();await expect(page.locator('details[open]')).toHaveCount(0);
   await page.locator('summary').first().click();await expect(page.locator('details[open]')).toHaveCount(1);
-  await page.goto('/#theory/topic/exceptions');await expect(page.locator('.task-card')).toHaveCount(8);
+  await page.goto('/#theory/topic/exceptions');await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.THEORY.filter(x=>x.topic==='exceptions').length));
   await page.goto('/#quiz');await page.locator('#quiz-topic').selectOption('exceptions');await page.getByRole('button',{name:'Начать тест'}).click();
-  await expect(page.getByText('Вопрос 1 из 8',{exact:true})).toBeVisible();
-  for(let i=0;i<8;i++){await page.locator('[data-answer="0"]').click();await page.locator('[data-action="next-question"]').click()}
-  await expect(page.locator('.review-item')).toHaveCount(8);
+  const amount=await page.evaluate(()=>Math.min(10,window.QUIZ.filter(x=>x.topic==='exceptions').length));await expect(page.getByText('Вопрос 1 из '+amount,{exact:true})).toBeVisible();
+  for(let i=0;i<amount;i++){await page.locator('[data-answer="0"]').click();await page.locator('[data-action="next-question"]').click()}
+  await expect(page.locator('.review-item')).toHaveCount(amount);
 });
 test('practice: hidden hints, saved draft, checklists, bookmarks, progress',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');
@@ -23,11 +39,11 @@ test('practice: hidden hints, saved draft, checklists, bookmarks, progress',asyn
   await page.getByRole('button',{name:'Убрать из повторения'}).click();await expect(page.locator('.empty')).toBeVisible();expect(errors).toEqual([]);
 });
 test('filter tasks and theory, quiz feedback and complete result',async({page})=>{
-  await page.goto('/#tasks');await expect(page.locator('.task-card')).toHaveCount(44);
+  await page.goto('/#tasks');await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.PRACTICE.length));
   await page.getByRole('button',{name:'Файлы',exact:true}).click();await expect(page.locator('.task-card')).toHaveCount(12);
   await page.locator('#search').fill('не бывает такого задания');await expect(page.locator('.empty')).toBeVisible();
-  await page.goto('/#theory');await expect(page.locator('.task-card')).toHaveCount(40);
-  await page.getByRole('button',{name:'Нейросети',exact:true}).click();await expect(page.locator('.task-card')).toHaveCount(5);
+  await page.goto('/#theory');await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.THEORY.length));
+  await page.getByRole('button',{name:'Нейросети',exact:true}).click();await expect(page.locator('.task-card')).toHaveCount(await page.evaluate(()=>window.THEORY.filter(x=>x.topic==='neural').length));
   await page.locator('.task-card a.btn').first().click();await expect(page.locator('details[open]')).toHaveCount(0);
   await page.getByText('Показать объяснение',{exact:true}).click();await expect(page.locator('details[open]')).toHaveCount(1);
   await page.goto('/#quiz');await page.getByRole('button',{name:'Начать тест'}).click();
@@ -55,6 +71,6 @@ test('desktop and mobile layouts fit and all detail pages render',async({page})=
   for(const id of ids.p){await page.goto('/#tasks/'+id);await expect(page.locator('details.hint')).toHaveCount(4);await expect(page.locator('.editor')).toBeVisible()}
   for(const id of ids.t){await page.goto('/#theory/'+id);await expect(page.locator('.flash-question')).toBeVisible()}
   await page.setViewportSize({width:390,height:844});
-  for(const hash of ['home','tasks','tasks/p01','theory/t01','plan','exam']){await page.goto('/#'+hash);const width=await page.evaluate(()=>document.documentElement.scrollWidth);expect(width).toBeLessThanOrEqual(390)}
+  for(const hash of ['home','tasks','tasks/p01','theory/t01','plan','exam','readiness']){await page.goto('/#'+hash);const width=await page.evaluate(()=>document.documentElement.scrollWidth);expect(width).toBeLessThanOrEqual(390)}
   await page.goto('/#home');await page.screenshot({path:'test-results/home-mobile.png',fullPage:true});await page.goto('/#tasks/p01');await page.screenshot({path:'test-results/task-mobile.png',fullPage:true});expect(errors).toEqual([]);
 });
