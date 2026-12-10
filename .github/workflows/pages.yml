@@ -32,7 +32,9 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Compile and verify Java examples
-        run: node scripts/verify-java.cjs
+        run: |
+          node scripts/verify-java.cjs
+          node scripts/check-guide.cjs --java
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

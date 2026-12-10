@@ -9,12 +9,12 @@ test('Kazakh switch translates content and keeps code, drafts and progress',asyn
   await page.locator('.editor').fill('class Main { /* мой код / менің кодым */ }');
   await page.locator('[data-check="p01:0"]').check();
   await page.locator('[data-done="p01"]').click();
-  await page.locator('details').first().locator('summary').click();
+  await page.locator('main details').first().locator('summary').click();
   await page.getByRole('button',{name:'Қазақша',exact:true}).click();
   await expect(page.locator('html')).toHaveAttribute('lang','kk');
   await expect(page.locator('h1')).toHaveText(await page.evaluate(()=>window.KK.practice.p01.title));
-  await expect(page.locator('details').first()).toHaveAttribute('open','');
-  await expect(page.locator('details .inside').first()).toHaveText(await page.evaluate(()=>window.KK.practice.p01.hints[0]));
+  await expect(page.locator('main details').first()).toHaveAttribute('open','');
+  await expect(page.locator('main details .inside').first()).toHaveText(await page.evaluate(()=>window.KK.practice.p01.hints[0]));
   await expect(page.locator('.editor')).toHaveValue('class Main { /* мой код / менің кодым */ }');
   await expect(page.locator('[data-check="p01:0"]')).toBeChecked();
   await expect(page.locator('[data-done="p01"]')).toHaveAttribute('aria-pressed','true');
@@ -64,8 +64,8 @@ test('Kazakh lessons, theory and mobile routes render, including translated trac
     await page.locator('[data-trace="1"]').click();
     await expect(page.locator('#lesson-trace .trace-state p')).toHaveText(await page.evaluate(t=>window.KK.lessons[t].trace.steps[1].state,topic));
   }
-  await page.goto('/#theory/t01');await page.locator('details.solution summary').click();
-  await expect(page.locator('details.solution .explain').first()).toHaveText(await page.evaluate(()=>window.KK.theory.t01.answer));
+  await page.goto('/#theory/t01');await page.locator('main details.solution summary').click();
+  await expect(page.locator('main details.solution .explain').first()).toHaveText(await page.evaluate(()=>window.KK.theory.t01.answer));
   await page.setViewportSize({width:390,height:844});
   for(const route of ['home','learn','learn/exceptions','tasks','tasks/p80','theory','theory/t64','plan','quiz','exam','readiness']){
     await page.goto('/#'+route);await expect(page.getByRole('button',{name:'Қазақша',exact:true})).toHaveAttribute('aria-pressed','true');
@@ -84,5 +84,5 @@ test('active exam and quiz setup survive a language change',async({page})=>{
   await page.getByRole('button',{name:'Русский',exact:true}).click();
   await expect(page.locator('[data-exam-answer]').first()).toHaveValue('Менің жауабым');await expect(page.locator('.editor')).toHaveValue('class Main {}');
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('java-rubezh-v1')).exam)).toEqual(before);
-  await expect(page.locator('details')).toHaveCount(0);
+  await expect(page.locator('main details')).toHaveCount(0);
 });

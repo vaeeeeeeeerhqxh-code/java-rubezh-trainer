@@ -14,10 +14,10 @@ test('theory starts with definitions and keeps advanced cards separate',async({p
   const evaluation=await page.evaluate(()=>window.THEORY.find(x=>x.foundation&&x.title.includes('Evaluation')));
   await page.locator(`.task-card h3 a[href="#theory/${evaluation.id}"]`).click();
   await expect(page.locator('.flash-question')).toHaveText(evaluation.question);
-  await expect(page.locator('details[open]')).toHaveCount(0);
-  await page.locator('details.solution summary').click();await expect(page.locator('details.solution')).toContainText(evaluation.answer);
+  await expect(page.locator('main details[open]')).toHaveCount(0);
+  await page.locator('main details.solution summary').click();await expect(page.locator('main details.solution')).toContainText(evaluation.answer);
   // A prose example must wrap on a phone, rather than use a scrolling code block.
-  await expect(page.locator('details.solution pre')).toHaveCount(0);
+  await expect(page.locator('main details.solution pre')).toHaveCount(0);
   await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.screenshot({path:'test-results/evaluation-kazakh-mobile.png',fullPage:true});
 });

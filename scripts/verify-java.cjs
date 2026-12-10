@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path'),os=require('os'),vm=require('vm'),assert=require('assert'),{execFileSync}=require('child_process');
 const sandbox={window:{}};vm.createContext(sandbox);const dist=path.join(__dirname,'..','dist');
-for(const match of fs.readFileSync(path.join(dist,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)){if(!['app.js','lesson-view.js','i18n.js'].includes(match[1]))vm.runInContext(fs.readFileSync(path.join(dist,match[1]),'utf8'),sandbox)}
+for(const match of fs.readFileSync(path.join(dist,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)){match[1]=match[1].split('?')[0];if(!['app.js','lesson-view.js','guide-view.js','i18n.js'].includes(match[1]))vm.runInContext(fs.readFileSync(path.join(dist,match[1]),'utf8'),sandbox)}
 const tasks=sandbox.window.PRACTICE.filter(x=>x.test);assert(tasks.length>0,'No Java test cases');
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'java-trainer-check-'));
 const bin=name=>process.env.JAVA_HOME?path.join(process.env.JAVA_HOME,'bin',name+(process.platform==='win32'?'.exe':'')):name;
